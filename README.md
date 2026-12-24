@@ -8,9 +8,17 @@
 [![Language](https://img.shields.io/badge/Language-Python-3776AB)](https://www.python.org/)
 [![Dataset](https://img.shields.io/badge/Dataset-M5%20Retail%20Data-orange)](https://www.kaggle.com/competitions/m5-forecasting-accuracy)
 
-**Part of:** [Supply Chain Optimization — A Benchmarking and Research Initiative](https://github.com/theshashi001/Supply-Chain-Optimization)
 
-**Module 01 of 05 · Supply Chain Optimization** · [Overview](../README.md)
+---
+
+## Part of the Supply Chain Optimization Research Portfolio
+
+This project is one of five interconnected research modules within the **Supply Chain Optimization** initiative.
+
+Explore the complete research portfolio, including all five project phases, from the central repository:
+
+**[← Back to the Central Supply Chain Optimization Repository](https://github.com/theshashi001/Supply-Chain-Optimization)**
+
 
 ---
 

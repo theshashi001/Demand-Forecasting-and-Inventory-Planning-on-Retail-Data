@@ -1,5 +1,7 @@
 # Demand Forecasting and Inventory Planning on Retail Data
 
+> **Part of a larger research initiative:** [Supply Chain Optimization](https://github.com/theshashi001/Supply-Chain-Optimization)
+
 **Module 01 of 05 · Supply Chain Optimization** · [Overview](../README.md)
 
 ## Abstract

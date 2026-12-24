@@ -9,6 +9,7 @@
 [![Dataset](https://img.shields.io/badge/Dataset-M5%20Retail%20Data-orange)](https://www.kaggle.com/competitions/m5-forecasting-accuracy)
 
 **Part of:** [Supply Chain Optimization — A Benchmarking and Research Initiative](https://github.com/theshashi001/Supply-Chain-Optimization)
+
 **Module 01 of 05 · Supply Chain Optimization** · [Overview](../README.md)
 
 ---

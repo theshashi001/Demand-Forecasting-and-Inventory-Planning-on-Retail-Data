@@ -12,6 +12,8 @@
 
 ---
 
+**Module 01 of 05 · Supply Chain Optimization** · [Overview](../README.md)
+
 ## 1. Overview
 
 Retail demand forecasting is an important component of inventory planning. Forecasting errors can translate into excess inventory, stockouts, inefficient replenishment, and increased operating costs.

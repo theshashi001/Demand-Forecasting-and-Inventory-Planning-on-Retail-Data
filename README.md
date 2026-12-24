@@ -11,13 +11,18 @@
 
 ---
 
+
+---
+
 ## Part of the Supply Chain Optimization Research Portfolio
 
-This project is one of five interconnected research modules within the **Supply Chain Optimization** initiative.
+This project is one of five interconnected research modules within the **Supply Chain Optimization: Benchmarks and Testbeds for Classical and Learning-Based Methods** initiative.
 
-Explore the complete research portfolio, including all five project phases, from the central repository:
+Explore all five research modules in the central repository:
 
-**[← Back to the Central Supply Chain Optimization Repository](https://github.com/theshashi001/Supply-Chain-Optimization)**
+**[← Back to the Central Supply Chain Optimization Repository](https://github.com/theshashi001/Supply-Chain-Optimization-Benchmarks-and-Testbeds-for-Classical-and-Learning-Based-Methods)**
+
+---
 
 
 ---
@@ -321,5 +326,5 @@ The full row-level forecast output is large and is not committed to GitHub. This
 
 **Project:** [Demand Forecasting and Inventory Planning on Retail Data](https://github.com/theshashi001/Demand-Forecasting-and-Inventory-Planning-on-Retail-Data)
 
-**Research portfolio:** [Supply Chain Optimization](https://github.com/theshashi001/Supply-Chain-Optimization)
+**Research portfolio:** [Supply Chain Optimization](https://github.com/theshashi001/Supply-Chain-Optimization-Benchmarks-and-Testbeds-for-Classical-and-Learning-Based-Methods)
 

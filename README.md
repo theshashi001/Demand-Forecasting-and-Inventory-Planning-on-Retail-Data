@@ -1,124 +1,314 @@
+
+
 # Demand Forecasting and Inventory Planning on Retail Data
 
-> **Part of a larger research initiative:** [Supply Chain Optimization](https://github.com/theshashi001/Supply-Chain-Optimization)
+**A modular retail demand-forecasting and inventory-planning pipeline using statistical learning, gradient-boosted trees, recurrent neural networks, and inventory decision models.**
 
-**Module 01 of 05 · Supply Chain Optimization** · [Overview](../README.md)
+[![Project](https://img.shields.io/badge/Project-Supply%20Chain%20Optimization-blue)](https://github.com/theshashi001/Supply-Chain-Optimization)
+[![Language](https://img.shields.io/badge/Language-Python-3776AB)](https://www.python.org/)
+[![Dataset](https://img.shields.io/badge/Dataset-M5%20Retail%20Data-orange)](https://www.kaggle.com/competitions/m5-forecasting-accuracy)
 
-## Abstract
+**Part of:** [Supply Chain Optimization — A Benchmarking and Research Initiative](https://github.com/theshashi001/Supply-Chain-Optimization)
 
-This module builds a demand-forecasting and inventory-planning pipeline on the M5 Walmart retail data (30,490
-item-store series, 1,913 days). It implements five forecasting model families (ARIMA, Prophet, XGBoost, LightGBM,
-LSTM), feature engineering, statistical comparison tests, and inventory policies (EOQ with safety stock and a linear
-program for ordering). **The reported forecasting results are not valid, and I do not use them.** An audit of my
-own code found that the headline comparison scores models against a forecast file instead of observed sales, that
-the main model is trained on only 4 days of history because of a `dropna()` call, and that the significance tests are
-computed on random numbers simulated from each model's RMSE. This README documents what the pipeline contains, what the
-audit found (reproducible with `audit/audit_forecasting.py`), and what a valid evaluation requires. No claim about
-forecasting accuracy is made.
+---
 
-## Key findings of the audit
+## 1. Overview
 
-| # | Finding | Evidence |
-|---|---|---|
-| 1 | The "actual demand" in the final comparison is LightGBM's own forecast, not observed sales: all 792,260 values are non-integers and 2.9% are negative (minimum -7.88), while M5 sales are non-negative integers | `audit_log.txt` [2] |
-| 2 | `df.dropna()` keeps only days on which two calendar events coincide: 5 of 1,969 days, and 4 of them inside the sales range. The main LightGBM model is therefore trained on 4 distinct days | `audit_log.txt` [1] |
-| 3 | The Diebold-Mariano test, Wilcoxon test and bootstrap confidence intervals use residuals drawn as `np.random.normal(0, RMSE)`, as a code comment states, so they contain no information about the models | `audit_log.txt` [3] |
-| 4 | The models are scored on different data: tree models on the last 20% of all rows, ARIMA on 20 items, Prophet and LSTM on 10 items each, so RMSE values are not comparable | `audit_log.txt` [5] |
-| 5 | The inventory "MILP" is a continuous linear program (`scipy.optimize.linprog`), the holding and ordering costs in its cost vector are assigned to the wrong variable blocks, and it has no stock-balance constraint | `audit_log.txt` [4] |
+Retail demand forecasting is an important component of inventory planning. Forecasting errors can translate into excess inventory, stockouts, inefficient replenishment, and increased operating costs.
 
-## 1. Problem
+This project develops a modular pipeline that connects retail time-series data, predictive modelling, forecast aggregation, and inventory-planning calculations.
 
-**Forecasting.** Predict daily unit sales per item and store over a 28-day horizon, using calendar events, prices and
-lagged sales. **Inventory.** Convert forecasts into ordering policies that balance holding and ordering costs against a
-target service level.
+The implementation includes five forecasting model families:
 
-## 2. Data
+- Autoregressive Integrated Moving Average (ARIMA)
+- Prophet
+- Extreme Gradient Boosting (XGBoost)
+- Light Gradient-Boosting Machine (LightGBM)
+- Long Short-Term Memory networks (LSTM)
 
-| File | Content |
+The forecasting components are accompanied by feature-engineering routines, recursive multi-step prediction, statistical-comparison experiments, and inventory-planning modules based on Economic Order Quantity (EOQ), safety stock, reorder points, and a linear-programming formulation.
+
+The primary retail dataset used in the project is the **M5 Forecasting dataset**, which contains 30,490 item-store time series and 1,913 historical daily observations in the validation data.
+
+The repository preserves the implementation, generated experimental artifacts, and the limitations identified during examination of the original evaluation pipeline.
+
+## 2. Project scope
+
+The project is organised around three connected components.
+
+| Component | Objective |
 |---|---|
-| `calendar.csv` | 1,969 days (2011-01-29 to 2016-06-19), events, SNAP flags |
-| `sales_train_validation.csv`, `sales_train_evaluation.csv` | Daily unit sales per item-store series (M5) |
-| `sell_prices.csv` | Weekly prices per item and store |
-| Olist files, `Historical Product Demand.csv` | Present in the data folder and referenced by some scripts; not used by the results reported here |
+| Demand representation | Transform retail sales, calendar information, and prices into modelling-ready time-series data. |
+| Forecasting | Implement multiple statistical and machine-learning model families and generate future demand estimates. |
+| Inventory planning | Translate demand estimates into EOQ, safety-stock, reorder-point, and ordering-policy calculations. |
 
-The raw files (about 600 MB) are not stored in the repository. Download M5 from Kaggle ("M5 Forecasting - Accuracy") into
-`src/data/`.
+The intended workflow is to connect predictive outputs with operational inventory decisions rather than treating forecasting as an isolated regression task.
 
-## 3. Methods
+## 3. System architecture
 
-| Module | Content |
-|---|---|
-| `data_prep.py`, `feature_engineering.py` | Melt to long format, merge calendar and prices, lag and rolling features |
-| `model_arima.py`, `model_prophet.py`, `model_xgboost.py`, `model_lightgbm.py`, `model_lstm.py` | The five model families (LightGBM learning rate 0.05; LSTM sequence length 12, 20 epochs) |
-| `forecast_generator.py` | Recursive 28-day forecast |
-| `weekly_*.py`, `aggregate_*.py` | Weekly and aggregated variants |
-| `statistical_tests.py` | Diebold-Mariano, Wilcoxon, bootstrap confidence intervals |
-| `inventory_eoq.py`, `inventory_optimizer.py`, `inventory_milp.py`, `compare_inventory.py` | EOQ, safety stock and reorder point at several service levels, linear program |
-| `results_export.py`, `plot_*.py` | Result tables and figures |
-
-## 4. Results as originally reported (not valid, shown for transparency)
-
-`model_performance_final.csv` reports, against the forecast file described in finding 1:
-
-| Model | RMSE | MAE | sMAPE |
-|---|---|---|---|
-| XGBoost | 1.07 | 0.43 | 66.1 |
-| LightGBM | 1.09 | 0.52 | 72.3 |
-| LSTM | 4.04 | 1.09 | 83.6 |
-| Prophet | 4.25 | 1.54 | 107.3 |
-| ARIMA | 6.75 | 2.09 | 73.5 |
-
-These numbers measure how closely each model reproduces LightGBM's output on different subsets, not forecasting
-accuracy. The accompanying tests are internally inconsistent, which is what simulated residuals produce: the
-Diebold-Mariano test calls XGBoost significantly better than LSTM, Prophet and ARIMA (p < 0.001), while the Wilcoxon test finds no
-significant difference for any pair (p = 0.24 to 0.97). An earlier file, `model_performance.csv`, comes from a different
-experiment (weekly category totals with only week and year as features, trained on the rows it is then scored on) and
-should not be cited either. Figures in `results/figs/` and the inventory policies derived from `forecast_output.csv`
-inherit these problems; in particular some forecast demands are negative, which breaks EOQ.
-
-## 5. What a valid evaluation looks like
-
-1. **Train on history, test on the future.** Hold out the last 28 days (and optionally earlier rolling origins), fit on
-   everything before, and score against observed sales.
-2. **Keep every series.** Replace `dropna()` with imputation of missing event columns (an event name of "none") and
-   drop only rows where lags are undefined; compute rolling features per series.
-3. **Same test set for all models.** Score all five families on identical series and dates, against baselines
-   (seasonal naive, moving average) that a model must beat.
-4. **Use the M5 metric.** Report WRMSSE alongside RMSE, with per-series errors.
-5. **Test with real errors.** Run Diebold-Mariano and bootstrap on the actual forecast errors.
-6. **Fix the optimiser.** Use integer ordering decisions, a stock-balance constraint, and costs on the right variables.
-
-## 6. Reproducibility
-
-```bash
-python -m venv venv && source venv/bin/activate        # Windows: venv\Scripts\activate
-pip install -r requirements.txt
+```mermaid
+flowchart TD
+    A["M5 Retail Dataset"] --> B["Data Preparation"]
+    B --> C["Calendar and Price Integration"]
+    C --> D["Temporal Feature Engineering"]
+    D --> E["Forecasting Models"]
+    E --> F["Recursive Forecast Generation"]
+    F --> G["Daily and Weekly Aggregation"]
+    G --> H["Inventory Planning"]
+    H --> I["EOQ and Safety Stock"]
+    H --> J["Reorder Point"]
+    H --> K["Linear Programming Experiment"]
+    F --> L["Forecast Tables and Visualisations"]
+    G --> L
+    I --> M["Inventory Outputs"]
+    J --> M
+    K --> M
 ```
 
-Place the M5 files in `src/data/`, then run from `src/`: `main.py` (pipeline), `results_export.py` (tables),
-`statistical_tests.py`, `inventory_optimizer.py`. To reproduce every statement in Section 4 and the audit table:
-`python audit/audit_forecasting.py` (reads `src/data/calendar.csv`, `results/forecast_output.csv` and the source files;
-the log is in `results/audit/audit_log.txt`). `results/forecast_output.csv` is 140 MB, above GitHub's file limit, so it is
-not committed; the audit skips check [2] when it is absent and the log shows the result from the original file.
+### Processing stages
 
-## 7. Roadmap and what to expect
+1. **Data preparation:** Load retail sales, calendar events, and weekly selling prices.
+2. **Feature engineering:** Construct temporal variables, lagged demand features, and rolling statistics.
+3. **Model development:** Implement the five forecasting model families.
+4. **Forecast generation:** Generate recursive multi-step forecasts using the LightGBM pipeline.
+5. **Aggregation:** Produce item-, store-, category-, and other aggregated output tables.
+6. **Inventory planning:** Calculate inventory quantities and service-level-related parameters.
+7. **Result generation:** Export experiment tables and visualisations.
 
-These are expectations, not results.
+## 4. Dataset
 
-- **Rebuilt evaluation first.** I expect the corrected, time-based holdout to give much larger errors than the 1.07
-  RMSE above, because that number measured agreement with a model output. Gradient-boosted trees will probably beat the
-  statistical baselines on this data, but the margin over a seasonal-naive baseline is the open question.
-- **Valid tests.** Real forecast errors will either support or fail to support the claim that the models differ.
-- **A working inventory policy.** With non-negative forecasts and a correct optimiser, the safety-stock and
-  linear-program policies can be compared on service level and cost.
-- **Link to the other modules.** The forecasts then feed the inventory simulator of module 04.
+### Primary dataset: M5 Forecasting
 
-## References
+The project uses the M5 retail forecasting dataset released through the Kaggle forecasting competition.
 
-- Makridakis, S., Spiliotis, E., Assimakopoulos, V. (2022). M5 accuracy competition: results, findings, and
-  conclusions. *International Journal of Forecasting*, 38(4).
-- Diebold, F. X., Mariano, R. S. (1995). Comparing predictive accuracy. *Journal of Business and Economic Statistics*, 13(3).
-- Ke, G. et al. (2017). LightGBM: a highly efficient gradient boosting decision tree. *NeurIPS.*
-- Chen, T., Guestrin, C. (2016). XGBoost: a scalable tree boosting system. *KDD.*
-- Taylor, S. J., Letham, B. (2018). Forecasting at scale. *The American Statistician*, 72(1).
-- Hochreiter, S., Schmidhuber, J. (1997). Long short-term memory. *Neural Computation*, 9(8).
+| Dataset component | Description |
+|---|---|
+| `sales_train_validation.csv` | Historical daily unit sales for item-store combinations. |
+| `sales_train_evaluation.csv` | Extended historical sales data for the evaluation setting. |
+| `calendar.csv` | Dates, event information, and SNAP indicators. |
+| `sell_prices.csv` | Weekly item-store selling prices. |
+
+The M5 validation data contains 30,490 item-store series over 1,913 daily observations.
+
+**Dataset source:** [M5 Forecasting — Accuracy](https://www.kaggle.com/competitions/m5-forecasting-accuracy/data)
+
+The raw datasets are not committed to this repository because of their size. Download the required files and place them in:
+
+```text
+src/data/
+```
+
+Additional datasets, including Olist files and Historical Product Demand, are present in the development data directory. They are not used for the principal M5 results described in this README.
+
+## 5. Forecasting methodology
+
+### 5.1 Feature engineering
+
+The preprocessing pipeline transforms the original wide-format sales table into a long-format time-series representation.
+
+The implemented feature groups include:
+
+- Calendar features: day, weekday, week, month, quarter, and year.
+- Retail identifiers: item, department, category, store, and state.
+- Event information: calendar event names and event types.
+- Price information: item-store weekly selling prices.
+- Lag features: 7-day, 14-day, and 28-day historical demand.
+- Rolling statistics: 7-day, 14-day, and 28-day rolling means.
+
+### 5.2 Forecasting model families
+
+| Model | Implementation | Role |
+|---|---|---|
+| ARIMA | `model_arima.py` | Statistical time-series modelling. |
+| Prophet | `model_prophet.py` | Trend and seasonal time-series modelling. |
+| XGBoost | `model_xgboost.py` | Gradient-boosted decision-tree regression. |
+| LightGBM | `model_lightgbm.py` | Efficient gradient-boosted forecasting. |
+| LSTM | `model_lstm.py` | Recurrent neural-network modelling of sequential patterns. |
+
+The main pipeline trains a LightGBM model and uses recursive prediction to produce a 28-day forecast. The other model implementations and comparison routines are maintained as separate experimental components.
+
+**Important:** The presence of multiple model implementations does not imply that every model has been evaluated under an identical, valid forecasting protocol. The original comparison artifacts are documented in Section 9.
+
+## 6. Inventory-planning components
+
+The project includes several approaches for translating demand estimates into inventory-related quantities.
+
+### Economic Order Quantity
+
+The EOQ component implements the classical order-quantity calculation based on demand, ordering cost, and holding cost.
+
+\[
+EOQ = \sqrt{\frac{2DS}{H}}
+\]
+
+where:
+
+- \(D\) is demand over the relevant planning period.
+- \(S\) is the ordering cost per order.
+- \(H\) is the holding cost per unit over the same period.
+
+### Safety stock and reorder point
+
+The service-level-based inventory component uses a normal-distribution quantile to calculate safety stock.
+
+\[
+SS = z \sigma_d \sqrt{L}
+\]
+
+\[
+ROP = \bar d L + SS
+\]
+
+where:
+
+- \(z\) is the normal quantile associated with the target service level.
+- \(\sigma_d\) is demand standard deviation.
+- \(L\) is lead time.
+- \(\bar d\) is average demand per period.
+
+The implementation generates policy outputs for multiple target service levels.
+
+### Linear-programming experiment
+
+A separate ordering-policy experiment is implemented using `scipy.optimize.linprog`.
+
+The output file retains the historical name `inventory_milp_policy.csv`; however, the supplied formulation is a continuous linear program, not a mixed-integer linear program. It is retained as an experimental implementation rather than presented as a validated inventory optimiser.
+
+## 7. Repository structure
+
+```text
+Demand-Forecasting-and-Inventory-Planning-on-Retail-Data/
+│
+├── src/
+│   ├── data/
+│   ├── main.py
+│   ├── data_prep.py
+│   ├── feature_engineering.py
+│   ├── forecast_generator.py
+│   │
+│   ├── model_arima.py
+│   ├── model_prophet.py
+│   ├── model_xgboost.py
+│   ├── model_lightgbm.py
+│   ├── model_lstm.py
+│   │
+│   ├── inventory_eoq.py
+│   ├── inventory_optimizer.py
+│   ├── inventory_milp.py
+│   │
+│   ├── statistical_tests.py
+│   ├── results_export.py
+│   └── ...
+│
+├── results/
+│   ├── figs/
+│   ├── model_scores/
+│   ├── forecast_output.csv
+│   ├── inventory_optimization.csv
+│   ├── inventory_eoq_policy.csv
+│   ├── inventory_milp_policy.csv
+│   └── ...
+│
+├── .gitignore
+└── README.md
+```
+
+The structure above highlights the main components; individual scripts and generated files are described in the source code and results directories.
+
+## 8. Generated experimental artifacts
+
+The project produces several categories of output.
+
+| Artifact | Description |
+|---|---|
+| `forecast_output.csv` | Row-level recursive demand forecasts. |
+| `daily_store.csv` | Daily store-level aggregation. |
+| `daily_item.csv` | Daily item-level aggregation. |
+| `daily_category.csv` | Daily category-level aggregation. |
+| `daily_state.csv` | Daily state-level aggregation. |
+| `weekly_item.csv` | Weekly item-level forecast aggregation. |
+| `weekly_category.csv` | Weekly category-level forecast aggregation. |
+| `weekly_total.csv` | Total weekly forecast aggregation. |
+| `warehouse_weekly.csv` | Weekly store-level aggregation. |
+| `model_performance_final.csv` | Historical model-comparison output. |
+| `dm_test_results.csv` | Historical Diebold–Mariano test output. |
+| `wilcoxon_results.csv` | Historical Wilcoxon test output. |
+| `confidence_intervals.csv` | Historical bootstrap interval output. |
+| `inventory_optimization.csv` | Service-level-based inventory quantities. |
+| `inventory_eoq_policy.csv` | EOQ-based policy output. |
+| `inventory_milp_policy.csv` | Output from the linear-programming experiment. |
+
+### Visualisation artifacts
+
+The `results/figs/` directory contains generated figures covering:
+
+- Forecast error and model-score comparisons.
+- Forecast comparisons across horizons.
+- Weekly forecast trends.
+- Item-level forecast examples.
+- Seasonal patterns.
+- Service-level and safety-stock relationships.
+- Inventory cost and order-frequency distributions.
+
+These are retained as experimental outputs. Their interpretation must follow the evaluation limitations described below.
+
+## 9. Experimental integrity and interpretation
+
+An examination of the original pipeline identified several issues that affect how its saved outputs should be interpreted.
+
+These findings are documented here to distinguish implementation artifacts from defensible empirical conclusions.
+
+| Area | Observation | Interpretation |
+|---|---|---|
+| Training-data filtering | Applying `dropna()` after merging calendar and lag features substantially reduces the historical training period. | The archived LightGBM run does not represent training on the full M5 history. |
+| Forecast comparison | The historical comparison uses a forecast output as the reference values rather than independently observed demand. | The reported RMSE, MAE, and sMAPE should not be interpreted as forecasting accuracy. |
+| Statistical testing | The original statistical-test routine simulates residuals from aggregate RMSE values. | The saved significance tests and confidence intervals do not establish differences in predictive performance. |
+| Inventory optimisation | The original linear-programming formulation does not correctly connect stock variables to the inventory constraints. | The resulting cost distribution is not evidence of an operationally valid optimisation policy. |
+| Demand values | The saved recursive forecast output contains negative predictions. | These values require appropriate treatment before inventory-policy interpretation. |
+
+The historical output files are preserved as part of the project's development record. They should not be used to claim that one forecasting model outperforms another or that a particular inventory policy achieves a validated service level or cost reduction.
+
+No forecasting-accuracy or inventory-cost improvement claim is made from these outputs.
+
+## 10. Reproducibility
+
+### Data preparation
+
+Download the M5 data files and place them in:
+
+```text
+src/data/
+```
+
+### Main pipeline
+
+Run the main pipeline from the `src` directory:
+
+```bash
+cd src
+python main.py
+```
+
+The pipeline creates the required result directories and writes generated outputs to `results/`.
+
+**Environment note:** A tested and version-pinned `requirements.txt` should be provided alongside the repository before exact environment reproduction is claimed. A Python virtual environment is optional and does not need to be committed.
+
+### Large generated files
+
+The full row-level forecast output is large and is not committed to GitHub. This is an artifact-size decision, not an indication that the output was never generated. The supplied project archive contains the generated forecast output for inspection.
+
+## 11. References
+
+1. Makridakis, S., Spiliotis, E., and Assimakopoulos, V. (2022). *M5 accuracy competition: Results, findings, and conclusions*. International Journal of Forecasting, 38(4).
+2. Diebold, F. X., and Mariano, R. S. (1995). *Comparing predictive accuracy*. Journal of Business & Economic Statistics, 13(3).
+3. Ke, G. et al. (2017). *LightGBM: A highly efficient gradient boosting decision tree*. Advances in Neural Information Processing Systems.
+4. Chen, T., and Guestrin, C. (2016). *XGBoost: A scalable tree boosting system*. Proceedings of the ACM SIGKDD International Conference on Knowledge Discovery and Data Mining.
+5. Taylor, S. J., and Letham, B. (2018). *Forecasting at scale*. The American Statistician, 72(1).
+6. Hochreiter, S., and Schmidhuber, J. (1997). *Long short-term memory*. Neural Computation, 9(8).
+
+---
+
+**Project:** [Demand Forecasting and Inventory Planning on Retail Data](https://github.com/theshashi001/Demand-Forecasting-and-Inventory-Planning-on-Retail-Data)
+
+**Research portfolio:** [Supply Chain Optimization](https://github.com/theshashi001/Supply-Chain-Optimization)
+

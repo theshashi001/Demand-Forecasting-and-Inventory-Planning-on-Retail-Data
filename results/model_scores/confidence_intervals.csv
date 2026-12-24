@@ -1,0 +1,6 @@
+model_name,rmse,ci_lower,ci_upper
+XGBoost,1.0743,1.0038,1.0967
+LightGBM,1.0894,1.037,1.1384
+LSTM,4.0438,3.787,4.1704
+Prophet,4.25,4.1896,4.537
+ARIMA,6.7461,6.412,6.9963

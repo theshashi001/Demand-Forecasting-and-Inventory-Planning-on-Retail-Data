@@ -1,0 +1,5 @@
+comparison,DM_statistic,p_value,significant
+XGBoost vs LightGBM,1.0771,0.2814,NO
+XGBoost vs LSTM,19.8885,0.0,YES ***
+XGBoost vs Prophet,22.2942,0.0,YES ***
+XGBoost vs ARIMA,20.8623,0.0,YES ***
